@@ -68,6 +68,8 @@ details{border-top:1px solid var(--line);padding:10px 0}summary{cursor:pointer;f
 .liveonly{}.snap .liveonly{display:none!important}.snaponly{display:none}.snap .snaponly{display:block}
 .aviso{background:var(--zone);border-left:4px solid var(--co2);padding:10px 14px;margin:0 0 14px;font-size:14px;border-radius:0 8px 8px 0}
 
+nav a{color:#fff;text-decoration:none;border-bottom:3px solid transparent;font:600 15px Inter,sans-serif;min-height:44px;padding:0 14px;display:flex;align-items:center}nav a[aria-current=page]{border-bottom-color:#fff}
+header{padding-bottom:0}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
 .tag{font-size:12px;border-radius:4px;padding:1px 6px;background:var(--zone);border:1px solid var(--line);color:var(--mut);white-space:nowrap}
 .tag.r{color:var(--ok);border-color:currentColor}.tag.i{color:var(--al);border-color:currentColor}
@@ -81,6 +83,7 @@ footer{padding:18px max(4vw,16px);font-size:13px;color:var(--mut);max-width:1320
 <header>
 <h1>Buscador de redes de contratación pública</h1>
 <p>Consulta en vivo sobre datos abiertos de Colombia (datos.gov.co). Una coincidencia es una alerta para verificar, no una prueba.</p>
+<nav><a href="./" aria-current="page">Buscador de redes</a><a href="tablero.html">Tablero de contratación</a></nav>
 </header>
 <main class="band">
 <form id="f"><input id="q" placeholder="Cédula, NIT o nombre de persona o empresa" autocomplete="off" aria-label="Cédula, NIT o nombre"><button type="submit">Consultar</button><button type="button" class="sec" id="cfg" aria-label="Opciones">Opciones</button></form>
