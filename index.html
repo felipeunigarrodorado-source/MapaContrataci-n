@@ -213,7 +213,7 @@ async function consultar(d){
  // Paso 2: consorcios y uniones temporales
  status('Paso 3 de 5: buscando consorcios y uniones temporales…');
  // el NIT del integrante a veces trae pegado el dígito de verificación
- const idv=flat(ids.map(n=>/^[89]\d{8}$/.test(n)?[[n,...'0123456789'.split('').map(x=>n+x)]]:[[n]]));
+ const idv=flat(ids.map(n=>/^[89]\d{8}$/.test(n)?[n,...'0123456789'.split('').map(x=>n+x)]:[n]));
  const gq=[()=>soda('ceth-n4bn',{'$select':'codigo_grupo,nit_participante','$where':inq('nit_participante',idv),'$limit':50000})];
  if(!esEmp&&toks.length>=3)gq.push(()=>soda('ceth-n4bn',{'$select':'codigo_grupo','$where':toks.map(t=>`upper(nombre_representante_legal_grupo) like ${sq('%'+t+'%')}`).join(' and '),'$group':'codigo_grupo','$limit':5000}));
  const g0=await pool(gq);if(my!==run)return;
