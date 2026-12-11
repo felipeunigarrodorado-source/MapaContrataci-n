@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<link rel="icon" type="image/png" href="favicon.png">
+<meta name="theme-color" content="#1B4332">
+<title>Entidades públicas y sus servidores</title>
+<style>
+/* VOICE: tablero de vigilancia ciudadana, sobrio; alerta, no acusación.
+   IDEA: hoja técnica de un instrumento que mide la contratación en vivo.
+   PICTURE: valor contratado por mes y barras por departamento, filtros arriba.
+   COLOUR and TYPE: cobalto #1240e0, blanco, negro, zonas #eef2ff; rojo solo para alertas. Space Grotesk + Inter.
+   LAYOUT: franja de título, filtros, KPIs, gráficas en rejilla, tablas; pestaña de ficha por persona. */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0a0d18);--ink:light-dark(#111,#e8eaf2);--mut:light-dark(#555,#9aa0b4);--zone:light-dark(#eef2ff,#141a30);--line:light-dark(#d6dcf0,#25304f);--co:#1240e0;--co2:light-dark(#1240e0,#6d8cff);--al:light-dark(#c0141c,#ff5a5f);--ok:light-dark(#1d6b3a,#5fd38d)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+header{background:var(--co);color:#fff;padding:16px max(4vw,16px) 0}
+h1{font:600 clamp(22px,3vw,34px)/1.05 'Space Grotesk',sans-serif;margin:0 0 4px;text-wrap:balance}
+header p{margin:0 0 10px;opacity:.9;font-size:14px}
+nav{display:flex;gap:4px}
+nav button{background:transparent;color:#fff;border:0;border-bottom:3px solid transparent;border-radius:0;font-weight:600;min-height:44px;padding:0 14px;cursor:pointer;font:600 15px Inter,sans-serif}
+nav button[aria-selected=true]{border-bottom-color:#fff}
+.band{padding:18px max(4vw,16px);max-width:1320px;margin:0 auto}
+.filters{display:flex;flex-wrap:wrap;gap:10px;align-items:end}
+label{font-size:13px;color:var(--mut);display:grid;gap:4px}
+input,select,button{font:16px Inter,sans-serif;min-height:44px;border-radius:6px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:0 12px}
+button{background:var(--co);color:#fff;border:0;font-weight:600;cursor:pointer}
+button.sec{background:var(--zone);color:var(--ink);border:1px solid var(--line)}
+:focus-visible{outline:3px solid #ff9f1a;outline-offset:2px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-top:16px}
+.kpi{background:var(--zone);border-radius:8px;padding:12px 14px}
+.kpi b{display:block;font:600 clamp(20px,2.2vw,26px)/1.15 'Space Grotesk',sans-serif;overflow-wrap:anywhere}
+.kpi span{font-size:13px;color:var(--mut)}
+.kpi.al b{color:var(--al)}
+.grid2{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:16px;margin-top:16px}
+@media(max-width:900px){.grid2{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--zone);border-radius:8px;padding:14px 16px}
+.card h2{font:600 18px/1.25 'Space Grotesk',sans-serif;margin:0 0 4px}
+.card p.sub{margin:0 0 10px;font-size:13px;color:var(--mut)}
+.fig{position:relative;min-height:260px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.bars{display:grid;gap:6px}
+.bar{display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr) auto;gap:8px;align-items:center;font-size:14px;cursor:pointer;background:none;border:0;color:inherit;padding:0;min-height:28px;text-align:left;font-weight:400}
+.bar i{display:block;height:14px;background:var(--co2);border-radius:2px}
+.bar em{font-style:normal;color:var(--mut);font-size:13px;white-space:nowrap}
+.bar span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:13px;color:var(--mut);font-weight:600}
+td.n{text-align:right;white-space:nowrap}
+tr.flag td{background:light-dark(#fff0f0,#2a1015)}
+.al{color:var(--al);font-weight:600}
+.mut{color:var(--mut);font-size:13px}
+.prog{height:6px;background:var(--line);border-radius:3px;overflow:hidden;margin:8px 0}.prog i{display:block;height:100%;width:0;background:var(--al);transition:width .3s}
+a{color:var(--co2)}
+a.doc{cursor:pointer}
+.badge{display:inline-block;padding:2px 8px;border-radius:99px;font-size:13px;margin:2px 4px 2px 0;border:1px solid currentColor}
+#f{display:flex;flex-wrap:wrap;gap:8px}#q{flex:1 1 280px}
+.fgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:16px}
+@media(max-width:900px){.fgrid{grid-template-columns:minmax(0,1fr)}}
+#net{position:relative;min-height:380px;background:var(--bg);border:1px solid var(--line);border-radius:8px}#net>svg{position:absolute;inset:0;width:100%;height:100%}
+details{border-top:1px solid var(--line);padding:10px 0}summary{cursor:pointer;font-weight:600;min-height:32px}
+.cand button{margin:4px 6px 4px 0;font-size:14px;min-height:36px}
+.ficha{background:var(--zone);border-radius:8px;padding:16px}.ficha h2{font:600 20px/1.2 'Space Grotesk',sans-serif;margin:0 0 8px}
+@media(max-width:600px){table{font-size:13px}.bar{grid-template-columns:minmax(0,7em) minmax(0,1fr) auto}}
+@media(prefers-reduced-motion:reduce){.prog i{transition:none}}
+.liveonly{}.snap .liveonly{display:none!important}.snaponly{display:none}.snap .snaponly{display:block}
+.aviso{background:var(--zone);border-left:4px solid var(--co2);padding:10px 14px;margin:0 0 14px;font-size:14px;border-radius:0 8px 8px 0}
+
+nav a{color:#fff;text-decoration:none;border-bottom:3px solid transparent;font:600 15px Inter,sans-serif;min-height:44px;padding:0 14px;display:flex;align-items:center}nav a[aria-current=page]{border-bottom-color:#fff}
+header{padding-bottom:0}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+.tag{font-size:12px;border-radius:4px;padding:1px 6px;background:var(--zone);border:1px solid var(--line);color:var(--mut);white-space:nowrap}
+.tag.r{color:var(--ok);border-color:currentColor}.tag.i{color:var(--al);border-color:currentColor}
+.mem{font-size:13px;color:var(--mut)}
+.leg{display:flex;flex-wrap:wrap;gap:12px;font-size:13px;color:var(--mut);margin-top:6px}
+.leg i{display:inline-block;width:10px;height:10px;margin-right:4px;vertical-align:middle}
+footer{padding:18px max(4vw,16px);font-size:13px;color:var(--mut);max-width:1320px;margin:0 auto}
+/* Marca LabCCP: verde bosque #1B4332, verde claro #6BB442, blanco */
+:root{--bg:light-dark(#fff,#0c1a14);--ink:light-dark(#10231a,#e6efe9);--mut:light-dark(#4d5f55,#9db3a6);--zone:light-dark(#eef5ee,#13271e);--line:light-dark(#d3e2d6,#27443a);--co:#1B4332;--co2:light-dark(#1B4332,#6BB442);--ac:#6BB442}
+header{border-bottom:4px solid var(--ac);padding-top:14px}
+.brand{display:flex;align-items:center;gap:10px;margin:0 0 10px;text-decoration:none}
+.brand img{display:block}
+button{background:light-dark(#1B4332,#6BB442);color:light-dark(#fff,#0c1a14)}
+nav button{background:transparent;color:#fff}
+.bar{background:none;color:inherit}
+.bar i{background:var(--ac)}
+nav a[aria-current=page],nav button[aria-selected=true]{border-bottom-color:var(--ac)}
+.aviso{border-left-color:var(--ac)}
+.sec{font:600 22px/1.2 'Space Grotesk',sans-serif;margin:8px 0 4px}.h3{font:600 15px Inter,sans-serif;margin:8px 0}</style>
+</head>
+<body>
+<header>
+<a class="brand" href="./" aria-label="LabCCP, inicio"><img src="labccp-simbolo.png" alt="" height="40"><img src="labccp-texto.png" alt="LabCCP" height="26"></a>
+<h1>Entidades públicas y sus servidores</h1>
+<p>Cuántas personas trabajan en cada entidad del Estado, quiénes son y cómo están vinculadas. Datos abiertos de Función Pública (SIGEP II), consultados en vivo en datos.gov.co.</p>
+<nav><a href="./">Tablero de contratación</a><a href="buscador.html">Buscador de redes</a><a href="entidades.html" aria-current="page">Entidades públicas</a><a href="pep.html">Personas expuestas (PEP)</a></nav>
+</header>
+<main class="band">
+
+<p class="mut" id="corte">Cargando…</p>
+<div class="filters">
+<label>Orden<select id="fo"><option value="">Nacional y territorial</option></select></label>
+<label>Sector<select id="fs"><option value="">Todos los sectores</option></select></label>
+<label>Entidad contiene<input id="fq" placeholder="p. ej. MINISTERIO" style="width:16em"></label>
+<button class="sec" id="fx" type="button">Limpiar</button>
+</div>
+<div class="kpis" id="k1"></div>
+<div class="grid2">
+<div class="card"><h2>Servidores por sector</h2><p class="sub">Los 12 sectores con más personas, según los filtros. Toca uno para filtrar.</p><div class="bars" id="bsec"></div></div>
+<div class="card"><h2>Quiénes son</h2><p class="sub">Nivel educativo y edad de los servidores de las entidades filtradas.</p><div class="bars" id="bedu"></div><div class="bars" id="bage" style="margin-top:12px"></div></div>
+</div>
+<div class="card" style="margin-top:16px"><h2 id="tent">Entidades</h2><p class="sub">Toca una entidad para ver su planta por tipo de nombramiento y sus personas expuestas políticamente.</p><div class="scroll" style="max-height:480px;overflow:auto"><table id="ent"></table></div></div>
+<div class="card" id="det" style="margin-top:16px" hidden></div>
+
+</main>
+<footer>
+<p>Fuentes: Caracterización del empleo público por entidad (h8rs-jxum), Conjunto de servidores públicos (2jzx-383z, sin nombres ni documentos) y Personas Expuestas Políticamente (3qxn-uc22), publicadas por Función Pública en datos.gov.co. Tu navegador pregunta directamente a datos.gov.co; esta página no guarda lo que consultas.</p>
+<p>Límites: cada entidad reporta su propia información al SIGEP II y puede estar incompleta o desactualizada. El salario es el promedio mensual que reporta la fuente.</p>
+</footer>
+
+<script>
+{
+const API='https://www.datos.gov.co/resource/';
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const norm=s=>String(s||'').replace(/\D/g,'').replace(/^0+/,'');
+const nn=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toUpperCase().replace(/[^A-Z ]/g,' ').replace(/\s+/g,' ').trim();
+const sim=(a,b)=>{const A=new Set(nn(a).split(' ').filter(t=>t.length>2)),B=new Set(nn(b).split(' ').filter(t=>t.length>2));if(!A.size||!B.size)return 0;let c=0;A.forEach(t=>B.has(t)&&c++);return c/Math.min(A.size,B.size)};
+const money=v=>v==null||isNaN(v)?'':'$'+Math.round(v).toLocaleString('es-CO');
+const sq=s=>"'"+String(s).replace(/'/g,"''")+"'";
+const num=v=>(+v||0).toLocaleString('es-CO');
+const pc=(a,b)=>b?Math.round(100*a/b)+'%':'';
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+async function soda(id,params){for(let i=0;;i++){const r=await fetch(API+id+'.json?'+new URLSearchParams(params));if(r.ok)return r.json();if(i<2&&(r.status===429||r.status>=500)){await wait(1500*(i+1));continue}throw new Error(id+' HTTP '+r.status)}}
+const N=(r,k)=>+r[k]||0;
+const cap=s=>String(s||'').toLowerCase().replace(/(^|[\s(])([a-záéíóúñ])/g,(m,a,b)=>a+b.toUpperCase());
+const bars=(el,rows,attr)=>{const mx=Math.max(1,...rows.map(r=>r[1]));$(el).innerHTML=rows.map(r=>`<${attr?'button type="button"':'div'} class="bar" ${attr?`data-${attr}="${esc(r[2]??r[0])}"`:''}><span title="${esc(r[0])}">${esc(r[0])}</span><i style="width:${Math.max(1,100*r[1]/mx)}%"></i><em>${num(r[1])}</em></${attr?'button':'div'}>`).join('')||'<p class="mut">Sin datos.</p>'};
+// palabras sin tildes ni signos, para buscar con "like" sin depender de la ortografía de la fuente
+const words=(s,min)=>String(s||'').toUpperCase().split(/[^A-ZÁÉÍÓÚÑÜ]+/).filter(w=>w.length>=(min||3)&&/^[A-Z]+$/.test(w)&&!['DEL','LOS','LAS','PARA','POR','CON'].includes(w));
+const likeAll=(f,ws)=>'('+ws.map(w=>`upper(${f}) like ${sq('%'+w+'%')}`).join(' and ')+')';
+
+const fch=s=>{s=String(s||'');const m=/^(\d{1,2})\/(\d{1,2})\/(\d{4})/.exec(s);return m?`${m[3]}-${m[2].padStart(2,'0')}-${m[1].padStart(2,'0')}`:(/^\d{4}-\d{2}-\d{2}/.test(s)?s.slice(0,10):'')};
+function pepTable(L,sinEnt){
+ if(!L.length)return '<tbody><tr><td class="mut">Sin registros.</td></tr></tbody>';
+ return `<thead><tr><th>Nombre</th><th>Cargo</th>${sinEnt?'':'<th>Entidad</th>'}<th>Vinculación</th><th>Retiro</th><th></th></tr></thead><tbody>`+L.map(r=>{const d=norm(r.numero_documento);const u=r.enlace_hoja_vida_sigep&&r.enlace_hoja_vida_sigep.url;const fin=fch(r.fecha_desvinculacion);
+  return `<tr><td>${esc(cap(r.nombre_pep))}</td><td>${esc(cap(r.denominacion_cargo))}</td>${sinEnt?'':'<td>'+esc(cap(r.nombre_entidad))+'</td>'}<td class="n">${esc(fch(r.fecha_vinculacion))}</td><td class="n">${esc(fin||'sin dato')}</td><td>${d.length>=5?`<a href="buscador.html#d=${esc(d)}">Ver red</a>`:''}${u&&/^https:\/\//.test(u)?` · <a href="${esc(u)}" target="_blank" rel="noopener">Hoja de vida</a>`:''}</td></tr>`}).join('')+'</tbody>';
+}
+if($('#ent')){
+// ---------- Empleo público por entidad ----------
+let E=[];let sel=null;
+const EDU=[['Primaria','nivel_educativo_primaria'],['Secundaria','nivel_educativo_secundaria'],['Técnica o tecnológica','nivel_educativo_t_cnica_tecnol'],['Profesional','nivel_educativo_profesional'],['Especialización','nivel_educativo_especializaci'],['Maestría','nivel_educativo_maestr_a'],['Doctorado','nivel_educativo_doctorado'],['Sin datos','nivel_educativo_sin_datos']];
+const AGE=[['29 años o menos','edad_menor_o_igual_a_29'],['30 a 39','edad_30_39'],['40 a 49','edad_40_49'],['50 a 62','edad_50_62'],['63 o más','edad_63_y_mas']];
+async function loadE(){
+ try{
+  const per=await soda('h8rs-jxum',{'$select':'a_o,mes,count(*) as n','$group':'a_o,mes','$limit':500});
+  per.sort((a,b)=>(+b.a_o-+a.a_o)||(+b.mes-+a.mes));const p=per[0];
+  const rows=await soda('h8rs-jxum',{'$where':`a_o=${sq(p.a_o)} and mes=${sq(p.mes)}`,'$limit':20000});
+  E=rows.map(r=>{const h=N(r,'genero_hombre'),m=N(r,'genero_mujer'),nb=N(r,'genero_no_binario');return{r,cod:r.c_digo_sigep,n:r.nombre_de_la_entidad||'',orden:r.orden||'',sector:r.sector||'',t:h+m+nb,m,pos:N(r,'nivel_educativo_especializaci')+N(r,'nivel_educativo_maestr_a')+N(r,'nivel_educativo_doctorado'),sal:N(r,'salario_mensual_promedio')}});
+  const MES=['','enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+  $('#corte').textContent=`Corte del SIGEP II: ${MES[+p.mes]||p.mes} de ${p.a_o}. ${num(E.length)} entidades reportan.`;
+  const opt=(k)=>[...new Set(E.map(e=>e[k]).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'es'));
+  $('#fo').innerHTML='<option value="">Nacional y territorial</option>'+opt('orden').map(o=>`<option value="${esc(o)}">${esc(cap(o))}</option>`).join('');
+  $('#fs').innerHTML='<option value="">Todos los sectores</option>'+opt('sector').map(o=>`<option value="${esc(o)}">${esc(cap(o))}</option>`).join('');
+  drawE();
+ }catch(e){$('#corte').textContent='No se pudo cargar el empleo público desde datos.gov.co ('+e.message+'). Recarga la página para intentar de nuevo.'}
+}
+function drawE(){
+ const o=$('#fo').value,s=$('#fs').value,q=nn($('#fq').value);
+ const L=E.filter(e=>(!o||e.orden===o)&&(!s||e.sector===s)&&(!q||nn(e.n).includes(q))).sort((a,b)=>b.t-a.t);
+ const T=L.reduce((a,e)=>a+e.t,0),M=L.reduce((a,e)=>a+e.m,0),P=L.reduce((a,e)=>a+e.pos,0),S=L.reduce((a,e)=>a+e.sal*e.t,0);
+ const kp=(v,l)=>`<div class="kpi"><b>${v}</b><span>${l}</span></div>`;
+ $('#k1').innerHTML=kp(num(L.length),'entidades')+kp(num(T),'servidores públicos reportados')+kp(pc(M,T)||'0%','son mujeres')+kp(pc(P,T)||'0%','tienen posgrado')+kp(T?money(S/T):'','salario mensual promedio');
+ const bs=new Map();L.forEach(e=>bs.set(e.sector||'Sin sector',(bs.get(e.sector||'Sin sector')||0)+e.t));
+ bars('#bsec',[...bs.entries()].sort((a,b)=>b[1]-a[1]).slice(0,12).map(([k,v])=>[cap(k),v,k]),'s');
+ bars('#bedu',EDU.map(([l,k])=>[l,L.reduce((a,e)=>a+N(e.r,k),0)]));
+ bars('#bage',AGE.map(([l,k])=>[l,L.reduce((a,e)=>a+N(e.r,k),0)]));
+ $('#tent').textContent=`Entidades (${num(L.length)})`;
+ $('#ent').innerHTML='<thead><tr><th>Entidad</th><th>Orden</th><th>Sector</th><th>Servidores</th><th>Mujeres</th><th>Con posgrado</th><th>Salario promedio</th></tr></thead><tbody>'+L.slice(0,300).map(e=>`<tr data-c="${esc(e.cod)}" style="cursor:pointer" tabindex="0"><td>${esc(e.n)}</td><td>${esc(cap(e.orden))}</td><td>${esc(cap(e.sector))}</td><td class="n">${num(e.t)}</td><td class="n">${pc(e.m,e.t)}</td><td class="n">${pc(e.pos,e.t)}</td><td class="n">${e.sal?money(e.sal):''}</td></tr>`).join('')+'</tbody>'+(L.length>300?`<tfoot><tr><td colspan="7" class="mut">Se muestran las 300 más grandes de ${num(L.length)}. Usa los filtros para acotar.</td></tr></tfoot>`:'');
+}
+['fo','fs'].forEach(i=>$('#'+i).onchange=drawE);$('#fq').oninput=drawE;
+$('#fx').onclick=()=>{$('#fo').value='';$('#fs').value='';$('#fq').value='';drawE()};
+$('#bsec').onclick=e=>{const b=e.target.closest('[data-s]');if(b){const v=b.dataset.s;$('#fs').value=$('#fs').value===v?'':v;drawE()}};
+const pick=e=>{const tr=e.target.closest('tr[data-c]');if(tr)detalle(tr.dataset.c)};
+$('#ent').onclick=pick;$('#ent').onkeydown=e=>{if(e.key==='Enter')pick(e)};
+
+let dr=0;
+async function detalle(cod){
+ const my=++dr;const e=E.find(x=>x.cod===cod);if(!e)return;const D=$('#det');D.hidden=false;
+ D.innerHTML=`<h2>${esc(e.n)}</h2><p class="sub">${esc(cap(e.orden))}${e.sector&&!/NO APLICA/i.test(e.sector)?' · sector '+esc(cap(e.sector)):''} · ${num(e.t)} servidores · NIT ${esc(e.r.nit||'sin dato')}</p><p class="mut" id="dst">Consultando planta y PEP…</p><div class="grid2"><div><h3 class="h3">Planta por nombramiento y nivel</h3><div class="scroll"><table id="dpl"></table></div></div><div><h3 class="h3">Personas expuestas políticamente de la entidad</h3><div class="scroll" style="max-height:380px;overflow:auto"><table id="dpe"></table></div></div></div>`;
+ D.scrollIntoView({behavior:'smooth',block:'start'});
+ const ws=words(e.n,4).slice(0,5);
+ const [pl,pe]=await Promise.allSettled([
+  soda('2jzx-383z',{'$select':'tipodenombramiento,niveljerarquicoempleo,count(*) as n','$where':'codigosigep='+sq(cod),'$group':'tipodenombramiento,niveljerarquicoempleo','$order':'n DESC','$limit':200}),
+  ws.length?soda('3qxn-uc22',{'$where':likeAll('nombre_entidad',ws),'$order':'nombre_pep','$limit':500}):Promise.resolve([])]);
+ if(my!==dr)return;
+ if(pl.status==='fulfilled'){const tot=pl.value.reduce((a,r)=>a+(+r.n||0),0);$('#dpl').innerHTML=pl.value.length?'<thead><tr><th>Tipo de nombramiento</th><th>Nivel</th><th>Personas</th><th>%</th></tr></thead><tbody>'+pl.value.map(r=>`<tr><td>${esc(cap(r.tipodenombramiento))}</td><td>${esc(cap(r.niveljerarquicoempleo))}</td><td class="n">${num(r.n)}</td><td class="n">${pc(+r.n,tot)}</td></tr>`).join('')+'</tbody>':'<tbody><tr><td class="mut">La entidad no aparece en el conjunto de servidores públicos.</td></tr></tbody>'}
+ else $('#dpl').innerHTML='<tbody><tr><td class="al">No respondió la fuente. Intenta de nuevo.</td></tr></tbody>';
+ if(pe.status==='fulfilled')$('#dpe').innerHTML=pepTable(pe.value.filter(r=>sim(e.n,r.nombre_entidad)>=0.6),true);
+ else $('#dpe').innerHTML='<tbody><tr><td class="al">No respondió la fuente. Intenta de nuevo.</td></tr></tbody>';
+ $('#dst').textContent='Las personas expuestas se ubican por el nombre de la entidad, que no siempre se escribe igual en las dos bases: puede faltar alguna.';
+}
+
+loadE();
+}
+if($('#pf')){
+let pr=0;
+async function buscarPep(txt){
+ const my=++pr;const ws=words(txt,3).slice(0,6);if(!ws.length){$('#pst').textContent='Escribe al menos una palabra de 3 letras, sin tildes.';return}
+ $('#pst').textContent='Buscando en el registro PEP…';
+ try{const L=await soda('3qxn-uc22',{'$where':[likeAll('nombre_pep',ws),likeAll('nombre_entidad',ws),likeAll('denominacion_cargo',ws)].join(' or '),'$order':'nombre_pep','$limit':500});
+  if(my!==pr)return;$('#ptit').textContent=`Resultados (${num(L.length)}${L.length===500?' o más':''})`;$('#ptab').innerHTML=pepTable(L);
+  $('#pst').textContent=L.length===500?'Se muestran los primeros 500 registros. Agrega otra palabra para acotar.':L.length?'Los homónimos son frecuentes: confirma en la hoja de vida.':'Sin resultados. Prueba con menos palabras y sin tildes.';
+ }catch(e){if(my===pr)$('#pst').textContent='No respondió datos.gov.co ('+e.message+'). Intenta de nuevo.'}
+}
+$('#pf').onsubmit=e=>{e.preventDefault();buscarPep($('#pq').value)};
+$('#bcar').onclick=e=>{const b=e.target.closest('[data-c]');if(b){$('#pq').value=b.dataset.c;buscarPep(b.dataset.c)}};
+async function loadP(){
+ const kp=(v,l)=>`<div class="kpi"><b>${v}</b><span>${l}</span></div>`;
+ try{const [k]=await soda('3qxn-uc22',{'$select':'count(*) as n,count(distinct numero_documento) as p,count(distinct nombre_entidad) as e'});
+  $('#k2').innerHTML=kp(num(k.p),'personas expuestas políticamente')+kp(num(k.n),'registros de cargos')+kp(num(k.e),'entidades')}catch(e){$('#k2').innerHTML=kp('—','No se pudo cargar el resumen')}
+ try{const c=await soda('3qxn-uc22',{'$select':'upper(denominacion_cargo) as c,count(*) as n','$group':'c','$order':'n DESC','$limit':14});
+  bars('#bcar',c.map(r=>[cap(r.c),+r.n,r.c]),'c')}catch(e){$('#bcar').innerHTML='<p class="mut">No se pudo cargar.</p>'}
+ $('#ptab').innerHTML='<tbody><tr><td class="mut">Escribe un nombre, una entidad o un cargo y pulsa Buscar.</td></tr></tbody>';
+}
+loadP();
+
+}
+
+}
+</script>
+</body>
+</html>
