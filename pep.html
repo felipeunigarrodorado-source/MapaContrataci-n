@@ -100,9 +100,9 @@ nav a[aria-current=page],nav button[aria-selected=true]{border-bottom-color:var(
 <nav><a href="./">Tablero de contratación</a><a href="buscador.html">Buscador de redes</a><a href="entidades.html">Entidades públicas</a><a href="pep.html" aria-current="page">Personas expuestas (PEP)</a></nav>
 </header>
 <main class="band">
-<p class="mut">Busca por nombre, entidad o cargo. Consulta en vivo en datos.gov.co.</p>
+<p class="mut">Busca por nombre, cédula, entidad o cargo, con o sin tildes. Consulta en vivo en datos.gov.co.</p>
 <div class="kpis" id="k2"></div>
-<form id="pf" style="display:flex;flex-wrap:wrap;gap:8px;margin-top:14px"><input id="pq" placeholder="Nombre, entidad o cargo. Ej.: alcalde, Concejo de Medellin" autocomplete="off" aria-label="Nombre, entidad o cargo" style="flex:1 1 280px"><button type="submit">Buscar</button></form>
+<form id="pf" style="display:flex;flex-wrap:wrap;gap:8px;margin-top:14px"><input id="pq" placeholder="Nombre, cédula, entidad o cargo. Ej.: alcalde, Concejo de Medellín" autocomplete="off" aria-label="Nombre, cédula, entidad o cargo" style="flex:1 1 280px"><button type="submit">Buscar</button></form>
 <p id="pst" class="mut" role="status"></p>
 <div class="grid2">
 <div class="card"><h2 id="ptit">Resultados</h2><div class="scroll" style="max-height:520px;overflow:auto"><table id="ptab"></table></div></div>
@@ -132,8 +132,11 @@ const N=(r,k)=>+r[k]||0;
 const cap=s=>String(s||'').toLowerCase().replace(/(^|[\s(])([a-záéíóúñ])/g,(m,a,b)=>a+b.toUpperCase());
 const bars=(el,rows,attr)=>{const mx=Math.max(1,...rows.map(r=>r[1]));$(el).innerHTML=rows.map(r=>`<${attr?'button type="button"':'div'} class="bar" ${attr?`data-${attr}="${esc(r[2]??r[0])}"`:''}><span title="${esc(r[0])}">${esc(r[0])}</span><i style="width:${Math.max(1,100*r[1]/mx)}%"></i><em>${num(r[1])}</em></${attr?'button':'div'}>`).join('')||'<p class="mut">Sin datos.</p>'};
 // palabras sin tildes ni signos, para buscar con "like" sin depender de la ortografía de la fuente
-const words=(s,min)=>String(s||'').toUpperCase().split(/[^A-ZÁÉÍÓÚÑÜ]+/).filter(w=>w.length>=(min||3)&&/^[A-Z]+$/.test(w)&&!['DEL','LOS','LAS','PARA','POR','CON'].includes(w));
-const likeAll=(f,ws)=>'('+ws.map(w=>`upper(${f}) like ${sq('%'+w+'%')}`).join(' and ')+')';
+// comodín en vocales y N: encuentra igual con tilde, sin tilde o con Ñ; luego se confirma en el navegador
+const pat=w=>'%'+w.replace(/[AEIOUN]/g,'_')+'%';
+const hasAll=(txt,ws)=>{const t=' '+nn(txt)+' ';return ws.every(w=>t.includes(w))};
+const words=(s,min)=>nn(s).split(' ').filter(w=>w.length>=(min||3)&&!['DEL','LOS','LAS','PARA','POR','CON'].includes(w));
+const likeAll=(f,ws)=>'('+ws.map(w=>`upper(${f}) like ${sq(pat(w))}`).join(' and ')+')';
 
 const fch=s=>{s=String(s||'');const m=/^(\d{1,2})\/(\d{1,2})\/(\d{4})/.exec(s);return m?`${m[3]}-${m[2].padStart(2,'0')}-${m[1].padStart(2,'0')}`:(/^\d{4}-\d{2}-\d{2}/.test(s)?s.slice(0,10):'')};
 function pepTable(L,sinEnt){
@@ -201,11 +204,13 @@ loadE();
 if($('#pf')){
 let pr=0;
 async function buscarPep(txt){
- const my=++pr;const ws=words(txt,3).slice(0,6);if(!ws.length){$('#pst').textContent='Escribe al menos una palabra de 3 letras, sin tildes.';return}
+ const my=++pr;const doc=/^[\d.\s,-]+$/.test(String(txt).trim())?norm(txt):'';const ws=doc?[]:words(txt,3).slice(0,6);if(!doc&&!ws.length){$('#pst').textContent='Escribe una cédula o al menos una palabra de 3 letras.';return}
+ if(doc&&doc.length<5){$('#pst').textContent='La cédula debe tener al menos 5 dígitos.';return}
  $('#pst').textContent='Buscando en el registro PEP…';
- try{const L=await soda('3qxn-uc22',{'$where':[likeAll('nombre_pep',ws),likeAll('nombre_entidad',ws),likeAll('denominacion_cargo',ws)].join(' or '),'$order':'nombre_pep','$limit':500});
-  if(my!==pr)return;$('#ptit').textContent=`Resultados (${num(L.length)}${L.length===500?' o más':''})`;$('#ptab').innerHTML=pepTable(L);
-  $('#pst').textContent=L.length===500?'Se muestran los primeros 500 registros. Agrega otra palabra para acotar.':L.length?'Los homónimos son frecuentes: confirma en la hoja de vida.':'Sin resultados. Prueba con menos palabras y sin tildes.';
+ try{let L=await soda('3qxn-uc22',{'$where':doc?'numero_documento='+doc:[likeAll('nombre_pep',ws),likeAll('nombre_entidad',ws),likeAll('denominacion_cargo',ws)].join(' or '),'$order':'nombre_pep','$limit':500});
+  const full=L.length===500;if(!doc)L=L.filter(r=>hasAll(r.nombre_pep,ws)||hasAll(r.nombre_entidad,ws)||hasAll(r.denominacion_cargo,ws));
+  if(my!==pr)return;$('#ptit').textContent=`Resultados (${num(L.length)}${full?' o más':''})`;$('#ptab').innerHTML=pepTable(L);
+  $('#pst').textContent=full?'Se muestran los primeros 500 registros. Agrega otra palabra para acotar.':L.length?(doc?'Registros de la cédula consultada. «Ver red» cruza sus contratos.':'Da igual escribir con o sin tildes. Los homónimos son frecuentes: confirma en la hoja de vida.'):(doc?'Esa cédula no aparece en el registro PEP. Puedes consultarla en el Buscador de redes.':'Sin resultados. Prueba con menos palabras.');
  }catch(e){if(my===pr)$('#pst').textContent='No respondió datos.gov.co ('+e.message+'). Intenta de nuevo.'}
 }
 $('#pf').onsubmit=e=>{e.preventDefault();buscarPep($('#pq').value)};

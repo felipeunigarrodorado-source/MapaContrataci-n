@@ -156,6 +156,10 @@ async function soda(id,params){
   if(i<2&&(r.status===429||r.status>=500)){await wait(1500*(i+1));continue}
   throw new Error(id+' HTTP '+r.status)}
 }
+// comodín en vocales y N: encuentra igual con tilde, sin tilde o con Ñ; luego se confirma en el navegador
+const pat=w=>'%'+w.replace(/[AEIOUN]/g,'_')+'%';
+const hasAll=(txt,ws)=>{const t=' '+nn(txt)+' ';return ws.every(w=>t.includes(w))};
+const sameName=(a,b)=>{const A=nn(a).split(' ').filter(t=>t.length>2).sort().join(' '),B=nn(b).split(' ').filter(t=>t.length>2).sort().join(' ');return !!A&&A===B};
 const chunk=(a,n)=>{const o=[];for(let i=0;i<a.length;i+=n)o.push(a.slice(i,i+n));return o};
 const inq=(f,a)=>`${f} in(${a.map(sq).join(',')})`;
 // corre tareas con un máximo de 4 a la vez
@@ -173,13 +177,13 @@ const MAXG=600,MAXC=15;
 async function candidatos(txt){
  status('Buscando nombres en PEP, SIRI, SECOP II y grupos de proveedores…');
  const w=nn(txt).split(' ').filter(t=>t.length>2);if(!w.length){status('Escribe al menos un nombre de 3 letras.');return}
- const like=f=>w.map(t=>`upper(${f}) like ${sq('%'+t+'%')}`).join(' and ');
+ const like=f=>w.map(t=>`upper(${f}) like ${sq(pat(t))}`).join(' and ');
  const res=await Promise.allSettled([
   soda('3qxn-uc22',{'$select':'numero_documento as d,nombre_pep as n','$where':like('nombre_pep'),'$group':'numero_documento,nombre_pep','$limit':30}),
   soda('iaeu-rcn6',{'$select':"trim(numero_identificacion) as d,primer_nombre||' '||segundo_nombre||' '||primer_apellido||' '||segundo_apellido as n",'$where':like("primer_nombre||' '||segundo_nombre||' '||primer_apellido||' '||segundo_apellido"),'$limit':60}),
   soda('jbjy-vk9h',{'$select':'documento_proveedor as d,proveedor_adjudicado as n','$q':txt,'$group':'documento_proveedor,proveedor_adjudicado','$limit':30}),
   soda('ceth-n4bn',{'$select':'nit_participante as d,nombre_participante as n','$where':like('nombre_participante'),'$group':'nit_participante,nombre_participante','$limit':30})]);
- const m=new Map();res.forEach((r,i)=>{if(r.status==='fulfilled')r.value.forEach(x=>{const d=norm(x.d);if(d.length>=5&&!m.has(d))m.set(d,{d,n:x.n,f:['PEP','SIRI','SECOP II','Grupos'][i]})})});
+ const m=new Map();res.forEach((r,i)=>{if(r.status==='fulfilled')r.value.forEach(x=>{const d=norm(x.d);if(i!==2&&!hasAll(x.n,w))return;if(d.length>=5&&!m.has(d))m.set(d,{d,n:x.n,f:['PEP','SIRI','SECOP II','Grupos'][i]})})});
  const L=[...m.values()];
  $('#cands').innerHTML=L.length?'<p class="mut">Elige un documento:</p>'+L.map(c=>`<button class="sec" data-d="${esc(c.d)}">${esc(c.n)} · ${esc(c.d)} <span class="mut">(${esc(c.f)})</span></button>`).join(''):'';
  status(L.length?L.length+' candidatos. Los homónimos son frecuentes: confirma por documento.':'Sin resultados por nombre. Prueba con el documento.');
@@ -212,9 +216,9 @@ async function consultar(d){
  const toks=nn(nombre).split(' ').filter(t=>t.length>2);
  let nameRows=[];
  if(!esEmp&&toks.length>=3){status('Paso 2 de 5: buscando contratos donde figura por nombre como representante legal. Puede tardar hasta un minuto…');
-  try{nameRows=await soda('jbjy-vk9h',{'$select':S2SEL,'$where':toks.map(t=>`upper(nombre_representante_legal) like ${sq('%'+t+'%')}`).join(' and '),'$limit':5000})}catch(e){errs.push('SECOP II por nombre de representante')}
+  try{nameRows=await soda('jbjy-vk9h',{'$select':S2SEL,'$where':toks.map(t=>`upper(nombre_representante_legal) like ${sq(pat(t))}`).join(' and '),'$limit':5000})}catch(e){errs.push('SECOP II por nombre de representante')}
   if(my!==run)return;
-  nameRows=nameRows.filter(r=>norm(r.identificaci_n_representante_legal)!==d&&nit9(r.documento_proveedor)!==d);
+  nameRows=nameRows.filter(r=>sameName(nombre,r.nombre_representante_legal)&&norm(r.identificaci_n_representante_legal)!==d&&nit9(r.documento_proveedor)!==d);
   nameRows.forEach(r=>addC(r.documento_proveedor,r.proveedor_adjudicado,r.nombre_representante_legal,r.valor_del_contrato,'SECOP II',true))}
  const esGrupo=n=>/^\s*(CONSORCIO|UNI[OÓ]N TEMPORAL|U\.? ?T\.? )/i.test(n||'');
  const compAll=[...comp.values()].sort((a,b)=>(b.ok-a.ok)||(b.nom-a.nom)||b.v-a.v);
@@ -232,12 +236,12 @@ async function consultar(d){
  // el NIT del integrante a veces trae pegado el dígito de verificación
  const idv=flat(ids.map(n=>/^[89]\d{8}$/.test(n)?[n,...'0123456789'.split('').map(x=>n+x)]:[n]));
  const gq=[()=>soda('ceth-n4bn',{'$select':'codigo_grupo,nit_participante','$where':inq('nit_participante',idv),'$limit':50000})];
- if(!esEmp&&toks.length>=3)gq.push(()=>soda('ceth-n4bn',{'$select':'codigo_grupo','$where':toks.map(t=>`upper(nombre_representante_legal_grupo) like ${sq('%'+t+'%')}`).join(' and '),'$group':'codigo_grupo','$limit':5000}));
+ if(!esEmp&&toks.length>=3)gq.push(()=>soda('ceth-n4bn',{'$select':'codigo_grupo,nombre_representante_legal_grupo','$where':toks.map(t=>`upper(nombre_representante_legal_grupo) like ${sq(pat(t))}`).join(' and '),'$group':'codigo_grupo,nombre_representante_legal_grupo','$limit':20000}));
  const g0=await pool(gq);if(my!==run)return;
  if(nerr(g0))errs.push('Grupos de proveedores');
  const byPart=new Set(Array.isArray(g0[0])?g0[0].filter(x=>regIds.has(nit9(x.nit_participante))).map(x=>x.codigo_grupo):[]);
  const byInf=Array.isArray(g0[0])?g0[0].map(x=>x.codigo_grupo):[];
- const byName=new Set(Array.isArray(g0[1])?g0[1].map(x=>x.codigo_grupo):[]);
+ const byName=new Set(Array.isArray(g0[1])?g0[1].filter(x=>sameName(nombre,x.nombre_representante_legal_grupo)).map(x=>x.codigo_grupo):[]);
  let codes=[...new Set([...byPart,...byInf,...byName])];const totalG=codes.length;codes=codes.slice(0,MAXG);
  const mem=flat(await pool(chunk(codes,120).map(c=>()=>soda('ceth-n4bn',{'$select':GSEL,'$where':inq('codigo_grupo',c),'$limit':20000}))));
  if(my!==run)return;
@@ -301,6 +305,7 @@ async function consultar(d){
 function siriRow(r){const ini=d10(r.fecha_efectos_juridicos);let fin='';const y=+r.duracion_anos||0,mo=+r.duracion_mes||0,da=+r.duracion_dias||0;if(ini&&(y||mo||da)){const t=new Date(ini+'T12:00:00');t.setFullYear(t.getFullYear()+y);t.setMonth(t.getMonth()+mo);t.setDate(t.getDate()+da);fin=t.toISOString().slice(0,10)}return{san:r.sanciones,ini,fin,ent:r.entidad_sancionado,cargo:r.cargo,n:[r.primer_nombre,r.segundo_nombre,r.primer_apellido,r.segundo_apellido].filter(Boolean).join(' ')}}
 
 const esGrupoN=n=>/^\s*(CONSORCIO|UNI[OÓ]N TEMPORAL|U\.? ?T\.? )/i.test(n||'');
+// un representante distinto con nombre parecido no cuenta: se exige el mismo nombre completo
 const tagR='<span class="tag r">Registro</span>',tagI='<span class="tag i">Inferencia: verificar</span>';
 const lk=(doc,txt)=>doc&&doc.length>=5?`<a href="#d=${esc(doc)}" data-d="${esc(doc)}">${esc(txt||doc)}</a>`:esc(txt||'');
 let lastX=null;
