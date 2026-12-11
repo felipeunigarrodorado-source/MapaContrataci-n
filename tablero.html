@@ -4,6 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex">
+<link rel="icon" type="image/png" href="favicon.png">
+<meta name="theme-color" content="#1B4332">
 <title>Tablero de contratación pública</title>
 <style>
 /* VOICE: tablero de vigilancia ciudadana, sobrio; alerta, no acusación.
@@ -69,10 +71,22 @@ details{border-top:1px solid var(--line);padding:10px 0}summary{cursor:pointer;f
 .aviso{background:var(--zone);border-left:4px solid var(--co2);padding:10px 14px;margin:0 0 14px;font-size:14px;border-radius:0 8px 8px 0}
 nav a{color:#fff;text-decoration:none;border-bottom:3px solid transparent;font:600 15px Inter,sans-serif;min-height:44px;padding:0 14px;display:flex;align-items:center}nav a[aria-current=page]{border-bottom-color:#fff}
 #ksiri{display:none}
+/* Marca LabCCP: verde bosque #1B4332, verde claro #6BB442, blanco */
+:root{--bg:light-dark(#fff,#0c1a14);--ink:light-dark(#10231a,#e6efe9);--mut:light-dark(#4d5f55,#9db3a6);--zone:light-dark(#eef5ee,#13271e);--line:light-dark(#d3e2d6,#27443a);--co:#1B4332;--co2:light-dark(#1B4332,#6BB442);--ac:#6BB442}
+header{border-bottom:4px solid var(--ac);padding-top:14px}
+.brand{display:flex;align-items:center;gap:10px;margin:0 0 10px;text-decoration:none}
+.brand img{display:block}
+button{background:light-dark(#1B4332,#6BB442);color:light-dark(#fff,#0c1a14)}
+nav button{background:transparent;color:#fff}
+.bar{background:none;color:inherit}
+.bar i{background:var(--ac)}
+nav a[aria-current=page],nav button[aria-selected=true]{border-bottom-color:var(--ac)}
+.aviso{border-left-color:var(--ac)}
 </style>
 </head>
 <body>
 <header>
+<a class="brand" href="./" aria-label="LabCCP, inicio"><img src="labccp-simbolo.png" alt="" height="40"><img src="labccp-texto.png" alt="LabCCP" height="26"></a>
 <h1>Tablero de contratación pública en Colombia</h1>
 <p id="modo">Datos de datos.gov.co (SECOP II y SIRI). Las coincidencias son alertas para verificar, no pruebas.</p>
 <nav><a href="./">Buscador de redes</a><a href="tablero.html" aria-current="page">Tablero de contratación</a></nav>

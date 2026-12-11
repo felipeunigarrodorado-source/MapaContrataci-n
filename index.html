@@ -4,6 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex">
+<link rel="icon" type="image/png" href="favicon.png">
+<meta name="theme-color" content="#1B4332">
 <title>Buscador de redes de contratación pública</title>
 <style>
 /* VOICE: tablero de vigilancia ciudadana, sobrio; alerta, no acusación.
@@ -77,10 +79,22 @@ header{padding-bottom:0}
 .leg{display:flex;flex-wrap:wrap;gap:12px;font-size:13px;color:var(--mut);margin-top:6px}
 .leg i{display:inline-block;width:10px;height:10px;margin-right:4px;vertical-align:middle}
 footer{padding:18px max(4vw,16px);font-size:13px;color:var(--mut);max-width:1320px;margin:0 auto}
+/* Marca LabCCP: verde bosque #1B4332, verde claro #6BB442, blanco */
+:root{--bg:light-dark(#fff,#0c1a14);--ink:light-dark(#10231a,#e6efe9);--mut:light-dark(#4d5f55,#9db3a6);--zone:light-dark(#eef5ee,#13271e);--line:light-dark(#d3e2d6,#27443a);--co:#1B4332;--co2:light-dark(#1B4332,#6BB442);--ac:#6BB442}
+header{border-bottom:4px solid var(--ac);padding-top:14px}
+.brand{display:flex;align-items:center;gap:10px;margin:0 0 10px;text-decoration:none}
+.brand img{display:block}
+button{background:light-dark(#1B4332,#6BB442);color:light-dark(#fff,#0c1a14)}
+nav button{background:transparent;color:#fff}
+.bar{background:none;color:inherit}
+.bar i{background:var(--ac)}
+nav a[aria-current=page],nav button[aria-selected=true]{border-bottom-color:var(--ac)}
+.aviso{border-left-color:var(--ac)}
 </style>
 </head>
 <body>
 <header>
+<a class="brand" href="./" aria-label="LabCCP, inicio"><img src="labccp-simbolo.png" alt="" height="40"><img src="labccp-texto.png" alt="LabCCP" height="26"></a>
 <h1>Buscador de redes de contratación pública</h1>
 <p>Consulta en vivo sobre datos abiertos de Colombia (datos.gov.co). Una coincidencia es una alerta para verificar, no una prueba.</p>
 <nav><a href="./" aria-current="page">Buscador de redes</a><a href="tablero.html">Tablero de contratación</a></nav>
@@ -93,7 +107,7 @@ footer{padding:18px max(4vw,16px);font-size:13px;color:var(--mut);max-width:1320
 <div id="out" hidden>
 <div class="fgrid"><div class="ficha" id="ficha"></div>
 <div><div id="net"><svg role="img" aria-label="Red de relaciones"></svg></div>
-<div class="leg"><span><i style="background:var(--ink);border-radius:50%"></i>Consultado</span><span><i style="background:var(--co)"></i>Sociedad vinculada</span><span><i style="background:#e08a12;transform:rotate(45deg)"></i>Socio de consorcio recurrente</span><span><i style="background:var(--mut);border-radius:50%"></i>Entidad contratante</span><span><i style="background:var(--al);border-radius:50%"></i>Con alerta</span></div></div></div>
+<div class="leg"><span><i style="background:var(--ink);border-radius:50%"></i>Consultado</span><span><i style="background:var(--co2)"></i>Sociedad vinculada</span><span><i style="background:#e08a12;transform:rotate(45deg)"></i>Socio de consorcio recurrente</span><span><i style="background:var(--mut);border-radius:50%"></i>Entidad contratante</span><span><i style="background:var(--al);border-radius:50%"></i>Con alerta</span></div></div></div>
 <div class="kpis" id="kp"></div>
 <div id="src" style="margin-top:16px"></div>
 </div>
@@ -344,8 +358,8 @@ function drawNet(X){const s=$('#net svg');const W=s.clientWidth,H=s.clientHeight
  const el=[...E.values()].sort((a,b)=>b.v-a.v).slice(0,sm?8:14);
  let lines='',nodes='';
  inner.forEach((o,i)=>{const a=(i/inner.length)*Math.PI*2-Math.PI/2;const x=cx+R1*Math.cos(a),y=cy+R1*Math.sin(a);
-  lines+=`<line x1="${cx}" y1="${cy}" x2="${x}" y2="${y}" stroke="${o.k==='c'?'var(--co)':'#e08a12'}" stroke-width="${o.k==='c'?2:Math.min(5,1+(o.w||1)/2)}"/>`;
-  nodes+=(o.k==='c'?`<rect x="${x-7}" y="${y-7}" width="14" height="14" fill="var(--co)"/>`:`<rect x="${x-6}" y="${y-6}" width="12" height="12" fill="${o.al?'var(--al)':'#e08a12'}" transform="rotate(45 ${x} ${y})"/>`)+lbl(x,y,o.n,o.al?'var(--al)':null)});
+  lines+=`<line x1="${cx}" y1="${cy}" x2="${x}" y2="${y}" stroke="${o.k==='c'?'var(--co2)':'#e08a12'}" stroke-width="${o.k==='c'?2:Math.min(5,1+(o.w||1)/2)}"/>`;
+  nodes+=(o.k==='c'?`<rect x="${x-7}" y="${y-7}" width="14" height="14" fill="var(--co2)"/>`:`<rect x="${x-6}" y="${y-6}" width="12" height="12" fill="${o.al?'var(--al)':'#e08a12'}" transform="rotate(45 ${x} ${y})"/>`)+lbl(x,y,o.n,o.al?'var(--al)':null)});
  el.forEach((e,i)=>{const a=(i/el.length)*Math.PI*2+Math.PI/el.length-Math.PI/2;const x=cx+R2*Math.cos(a),y=cy+R2*Math.sin(a);
   lines+=`<line x1="${cx}" y1="${cy}" x2="${x}" y2="${y}" stroke="${e.al?'var(--al)':'var(--line)'}" stroke-width="${e.al?2.5:1.2}"/>`;
   nodes+=`<circle cx="${x}" cy="${y}" r="${Math.max(4,Math.min(12,Math.log10(e.v||1)-5))}" fill="${e.al?'var(--al)':'var(--mut)'}"/>`+lbl(x,y,e.n,e.al?'var(--al)':null)});
